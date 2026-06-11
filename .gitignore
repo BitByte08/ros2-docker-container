@@ -1,0 +1,22 @@
+# local env override
+.env
+
+# colcon build artifacts (arch-specific, never share across hosts)
+workspace/build/
+workspace/install/
+workspace/log/
+
+# editor / OS junk
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# opencode / agent runtime artefacts
+.omo/
+build.log
