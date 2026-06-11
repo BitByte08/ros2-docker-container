@@ -1,0 +1,63 @@
+# ----------------------------------------------------------------------------
+# Cross-platform ROS 2 dev workspace - base compose file.
+#
+# Platform-specific bits (WSLg on Windows) live in docker-compose.wslg.yml
+# and are layered in by scripts/run.ps1.
+#
+# Usage (manual):
+#   1. cp .env.example .env
+#   2. docker compose build
+#   3. docker compose run --rm ros2
+#
+# Usage (via helper scripts, recommended):
+#   Windows : .\scripts\run.ps1
+#   macOS   : ./scripts/run.sh
+#   Linux   : ./scripts/run.sh
+#
+# NOTE: build/ and install/ are arch-specific. If you switch host arch
+# (e.g. Apple Silicon arm64 -> Linux amd64) wipe them first:
+#   rm -rf workspace/build workspace/install workspace/log
+# ----------------------------------------------------------------------------
+
+services:
+  ros2:
+    image: ros2-dev-workspace:${ROS_DISTRO:-jazzy}
+    container_name: ros2-dev
+    hostname: ros2-dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ROS_USER: ${ROS_USER:-ros}
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+    # Persistent dev container: `up -d` starts the service and keeps it
+    # running with sleep infinity, then `exec` opens shells / runs commands
+    # inside the same container. No more --rm-every-time.
+    command: ["sleep", "infinity"]
+    # host networking keeps DDS multicast happy out of the box.
+    network_mode: host
+    ipc: host
+    privileged: false
+    stdin_open: true
+    tty: true
+    environment:
+      ROS_DISTRO: ${ROS_DISTRO:-jazzy}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+      # GUI env. The launch scripts populate these per OS.
+      DISPLAY: ${DISPLAY:-}
+      QT_X11_NO_MITSHM: "1"
+      LIBGL_ALWAYS_INDIRECT: ${LIBGL_ALWAYS_INDIRECT:-0}
+    volumes:
+      # Host workspace - this is what the user actually edits.
+      - ./workspace:/workspace
+      # X11 socket (Linux / macOS XQuartz). Harmless on Windows + WSLg.
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      # Build caches, kept OUT of ./workspace so they don't pollute git.
+      - ros2-ccache:/home/${ROS_USER:-ros}/.ccache
+      - ros2-colcon-cache:/home/${ROS_USER:-ros}/.colcon
+
+volumes:
+  ros2-ccache:
+  ros2-colcon-cache:

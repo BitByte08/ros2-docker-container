@@ -1,0 +1,22 @@
+# ----------------------------------------------------------------------------
+# Windows (Docker Desktop + WSL2 + WSLg) overlay.
+#
+# WSLg is Microsoft's built-in GUI server for WSL2; it exposes an X11 socket
+# AND a Wayland socket AND PulseAudio under /mnt/wslg inside any WSL2
+# distribution. By bind-mounting /mnt/wslg into the container and setting
+# the matching env vars, rviz2 and Gazebo render straight onto the Windows
+# desktop with no third-party X server.
+#
+# Layered on top of the base compose by scripts/run.ps1:
+#   docker compose -f docker-compose.yml -f docker-compose.wslg.yml ...
+# ----------------------------------------------------------------------------
+
+services:
+  ros2:
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-wayland-0}
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      PULSE_SERVER: unix:/mnt/wslg/PulseServer
+    volumes:
+      - /mnt/wslg:/mnt/wslg
